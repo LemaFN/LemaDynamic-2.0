@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="a11y_label">Dynamic Island</string>
+    <string name="tile_label">Island</string>
+    <string name="a11y_desc">Zeigt eine Kapsel im Stil der Dynamic Island über der Kamera: Musik, Timer, Download-Fortschritt, die Taschenlampe und Systemereignisse. Der Dienst sieht, welche App geöffnet ist, um den Player auszublenden und Zahlungen anzuzeigen. Der Bildschirm wird nur in Navigations-Apps (2GIS, Yandex Navigator, Maps und andere), in der Uhr-App und in Zahlungs-Apps gelesen, solange sie geöffnet sind: in Navigations-Apps die Entfernung zur nächsten Abbiegung, die Straße, die Ankunftszeit und die Richtung des Pfeils; in der Uhr die Zeit von Timer und Stoppuhr; in Zahlungs-Apps (Mir Pay, T-Pay, Google Wallet und andere) der Handy-Zahlungsbildschirm und der Betrag, um „Ans Lesegerät halten“ und danach „Bezahlt“ anzuzeigen. Was gelesen wird, bleibt auf dem Handy. Titel, Interpret, Album und Länge eines Liedes werden an Anbieter von Liedtexten gesendet. Das optionale Wetter sendet die gewählte Stadt und ihre Koordinaten an Open-Meteo. Die optionale Erkennung der Benachrichtigungsleiste untersucht nur das Benachrichtigungsfeld des Systems; Kontakte und Schrittzahlen bleiben auf dem Handy. Für die optionale Geste „Nach oben scrollen“ prüft der Dienst scrollbare Elemente der Vordergrund-App, ohne deren Text zu lesen.</string>
+</resources>

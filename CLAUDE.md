@@ -28,7 +28,8 @@ Gerät: nubia NX809J, Android 16, 144 Hz.
 - Fork gebaut, Debug-Build läuft. Vom Nutzer noch nicht getestet.
 - Der Fork kann schon: seitliches Wischen = Lieder wechseln (Einstellung "Horizontaler Swipe", `SideSwipe`), Liedtexte, Antworten auf Nachrichten, Timer/Wecker, Bluetooth-/Kopfhörer-Akku, Zahlung, Navigation, Glas mit System-Blur (Regler), Gesten einstellbar.
 - Auf dem Gerät zu prüfen (Dinge, die im Eigenbau Probleme machten): Timer UND Stoppuhr der nubia-Uhr-App (Paket `...alarmclock`, Zeit steckt in eigener RemoteViews, Stoppuhr-Meldung "Stoppuhr | Zeitverhalten" ohne Zeit); Bluetooth-Verbindung (z. B. "JBL Flip 5") als Anzeige; Ruckeln beim Auf-/Zuklappen (im Eigenbau: Overlay-Fenster darf beim Animieren nicht die Größe ändern); Glas-Optik nach Wunsch.
-- In Arbeit: Deutsche Übersetzung (`assets/i18n/de.json`, `AppLanguage.DE`), weil die App nur Russisch/Englisch/Indonesisch/Portugiesisch/Kasachisch/Französisch/Spanisch kann.
+- Deutsch ist eingebaut (ungetestet auf dem Gerät): `assets/i18n/de.json` (871 Texte, Platzhalter per Skript geprüft), `AppLanguage.DE`, `Lang.codes`, `values-de/strings.xml`. Bei "Als im System" und deutschem Handy wählt die App Deutsch von selbst. Neue Texte im Code als `tr("Russisch", "English")` schreiben UND den englischen Text in ALLE Tabellen `assets/i18n/*.json` aufnehmen (`TranslationAssetsTest` verlangt gleiche Schlüssel). `whatsnew.de.md` gibt es nicht (Fallback Englisch).
 
 ## Log (neueste oben)
+- 2026-11-29 Claude A: Deutsche Übersetzung hinzugefügt (de.json + Verdrahtung + values-de + Test erweitert).
 - 2026-11-29 Claude A: Fork übernommen, Debug-Workflow + `applicationIdSuffix ".lema"` für Debug, diese Datei angelegt.

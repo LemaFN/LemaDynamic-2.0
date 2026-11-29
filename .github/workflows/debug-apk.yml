@@ -1,0 +1,35 @@
+name: Debug-APK (Fork)
+
+# Einfacher Build für den Fork: ohne Schlüssel, ohne Tests, ohne Release.
+# APK holen: Actions -> neuester Lauf -> Artifacts -> LemaIsland-debug-apk
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bauen
+        run: ./gradlew --no-daemon --max-workers=4 assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LemaIsland-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14

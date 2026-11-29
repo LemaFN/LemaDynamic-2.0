@@ -22,6 +22,10 @@ android {
     // а подписывает его CI ключом из секретов GitHub (см. .github/workflows/android.yml).
     // Отладочная сборка подписывается обычным отладочным ключом Android Studio.
     buildTypes {
+        // Debug-Version läuft neben dem Original (com.akira.island), ohne Signatur-Konflikt
+        debug {
+            applicationIdSuffix = ".lema"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

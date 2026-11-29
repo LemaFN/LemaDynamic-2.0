@@ -1,5 +1,5 @@
 <p align="center">
-<a href="README.md"><img src="docs/lang/ru-off.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-on.svg" height="46" alt="English"></a>
+<a href="README.en.md"><img src="docs/lang/en-on.svg" height="46" alt="English"></a>
 </p>
 
 <div align="center">

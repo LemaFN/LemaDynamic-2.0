@@ -1,0 +1,34 @@
+# Übergabe zwischen Claude-Instanzen (LemaDynamic-2.0, Fork der Dynamic-Island-App)
+
+Der Nutzer ist kein Programmierer und arbeitet vom Handy. Mehrere Claudes können parallel arbeiten.
+**Diese Datei zuerst lesen und nach jedem Schritt aktualisieren** (Abschnitte "Stand", "Log").
+
+## Entscheidung (2026-11-29)
+Das ganze Projekt läuft ab jetzt in DIESEM Fork (Original: Akira9021/Dynamic-Island-, ca. 23.000 Zeilen Kotlin, App-ID `com.akira.island`). Das frühere eigene Projekt `LemaFN/LemaDynamic` (Kotlin-Eigenbau) ist eingefroren, nur noch Nachschlagewerk. Nicht von Null bauen, den Fork anpassen.
+
+## Arbeitsregeln
+1. Vor dem Arbeiten: `git pull --rebase origin claude/android-dynamic-island-yrzsvq` (Standard-Branch des Forks heißt so). Jede Änderung klein committen und sofort pushen.
+2. Kein lokaler Compiler. Build: GitHub Actions, Workflow "Debug-APK (Fork)" (`.github/workflows/debug-apk.yml`, ca. 3,5 min, ohne Schlüssel, ohne Tests). Prüfen: `gh run list -R LemaFN/LemaDynamic-2.0 --limit 2`, bei Fehler `gh run view <id> -R LemaFN/LemaDynamic-2.0 --log-failed`. Netzwerk-Flake (Dependency nicht gefunden) -> `gh run rerun <id>`.
+3. APK holt der Nutzer: Actions -> neuester Lauf "Debug-APK (Fork)" -> Artifacts -> LemaIsland-debug-apk. Die Debug-App hat die ID `com.akira.island.lema` (läuft neben dem Original). Der alte Workflow "Сборка APK" (signiert, Release) läuft mit und ist im Fork ohne Schlüssel wirkungslos: ignorieren.
+4. Keine Tests auf dem Gerät möglich: ehrlich sagen, was ungetestet ist.
+5. Antworten an den Nutzer auf Deutsch, kurz, ohne Fachjargon.
+6. Im Fork gibt es keine LICENSE-Datei: nur privat nutzen, nicht weitergeben ohne Erlaubnis des Autors.
+
+## Wunsch-Look (Nutzer)
+Einfach durchsichtig + ein bisschen Blur (so war es in einer frühen Version). NICHT gewünscht: Lichtbrechung per Screenshot/Bildschirmaufnahme (MediaProjection), echte Linsenbrechung. Dauer-an-Island (immer sichtbare Kapsel) war im Eigenbau ausdrücklich nicht gewünscht; im Fork gibt es "Leerlauf"-Extras: nur einschalten, wenn der Nutzer es will.
+Gerät: nubia NX809J, Android 16, 144 Hz.
+
+## Karte des Codes (`app/src/main/java/com/akira/island/`)
+- `island/`: Compose-UI (`IslandOverlay.kt` Überlager + Gesten, `Compact.kt`, `Expanded.kt`, `GlassSurface.kt`/`IslandSurface.kt` Glas, `Banners.kt`).
+- `service/`: `IslandService.kt` (Bedienungshilfe), `NotifListener.kt`, `MediaMonitor.kt`, `TimerAlarm.kt`/`ClockScreen.kt`/`LiveParser.kt` (Timer, Wecker), `IslandBackdropBlur.kt`/`BlurStrength.kt` (System-Blur), `SystemEvents.kt`, `HeadsetBatteryTracker.kt`.
+- `data/Settings.kt` (alle Einstellungen), `core/Lang.kt` (Sprachen), `ui/screens/` (Einstellungsseiten, z. B. `GesturesScreen.kt`).
+- Texte: `tr("Russisch", "English")` im Code, weitere Sprachen als Tabellen `assets/i18n/<code>.json` (Schlüssel = englischer Text). `TranslationAssetsTest` prüft Vollständigkeit und Platzhalter.
+
+## Stand
+- Fork gebaut, Debug-Build läuft. Vom Nutzer noch nicht getestet.
+- Der Fork kann schon: seitliches Wischen = Lieder wechseln (Einstellung "Horizontaler Swipe", `SideSwipe`), Liedtexte, Antworten auf Nachrichten, Timer/Wecker, Bluetooth-/Kopfhörer-Akku, Zahlung, Navigation, Glas mit System-Blur (Regler), Gesten einstellbar.
+- Auf dem Gerät zu prüfen (Dinge, die im Eigenbau Probleme machten): Timer UND Stoppuhr der nubia-Uhr-App (Paket `...alarmclock`, Zeit steckt in eigener RemoteViews, Stoppuhr-Meldung "Stoppuhr | Zeitverhalten" ohne Zeit); Bluetooth-Verbindung (z. B. "JBL Flip 5") als Anzeige; Ruckeln beim Auf-/Zuklappen (im Eigenbau: Overlay-Fenster darf beim Animieren nicht die Größe ändern); Glas-Optik nach Wunsch.
+- In Arbeit: Deutsche Übersetzung (`assets/i18n/de.json`, `AppLanguage.DE`), weil die App nur Russisch/Englisch/Indonesisch/Portugiesisch/Kasachisch/Französisch/Spanisch kann.
+
+## Log (neueste oben)
+- 2026-11-29 Claude A: Fork übernommen, Debug-Workflow + `applicationIdSuffix ".lema"` für Debug, diese Datei angelegt.

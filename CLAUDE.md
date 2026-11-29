@@ -18,6 +18,20 @@ Das ganze Projekt läuft ab jetzt in DIESEM Fork (Original: Akira9021/Dynamic-Is
 Einfach durchsichtig + ein bisschen Blur (so war es in einer frühen Version). NICHT gewünscht: Lichtbrechung per Screenshot/Bildschirmaufnahme (MediaProjection), echte Linsenbrechung. Dauer-an-Island (immer sichtbare Kapsel) war im Eigenbau ausdrücklich nicht gewünscht; im Fork gibt es "Leerlauf"-Extras: nur einschalten, wenn der Nutzer es will.
 Gerät: nubia NX809J, Android 16, 144 Hz.
 
+## Experimentelle Features (Untermenü, Nutzerwunsch 2026-11-29)
+Alle neuen Ideen kommen in EIN Untermenü: **Funktionen -> "Experimentelle Features"** (`Screen.EXPERIMENTAL`, Datei `ui/screens/ExperimentalScreen.kt`). Jedes Feature hat einen eigenen Schalter, STANDARDMÄSSIG AUS, und nur dort wird die nötige Erlaubnis angefragt. Einstellungen in `data/ExperimentalRepo.kt` (eigene SharedPreferences `island_experimental`, damit die Haupt-Einstellungen unberührt bleiben). Die Beobachter laufen in `service/Experimental.kt` und werden von `IslandService` gestartet/gestoppt; Banner gehen über `IslandBus.post(Notice(...))`.
+
+| # | Feature | Idee | Status |
+|---|---|---|---|
+| 1 | Kalender | Banner kurz vor einem Termin ("Zahnarzt in 10 Min."), Vorlauf einstellbar, Erlaubnis READ_CALENDAR, Daten bleiben lokal (`CalendarContract.Instances`). Später: Zeile "Heute" in der Brief-Seite. | gebaut, ungetestet |
+| 2 | Live-Karte für beliebige Apps | Nutzer wählt Apps, deren laufende (ongoing) Benachrichtigung wie Navi/Taxi als Live-Aktivität erscheint (`LiveApps.kind` kennt die Zusatz-Pakete). Unbekannt: wie gut Titel/Text aus fremden Apps passen. | gebaut, ungetestet |
+| 3 | Screenshot-Banner | "Screenshot gespeichert" beim Auslösen eines Screenshots (`MediaStore`-Beobachter, Erlaubnis READ_MEDIA_IMAGES bzw. READ_EXTERNAL_STORAGE bis Android 12). Ideen danach: Vorschaubild, Teilen/Löschen. | gebaut (nur Banner), ungetestet |
+| 4 | Erinnerungen | Kurz-Erinnerungen ("in 10/30/60 Min.", Text) direkt aus den Einstellungen; erscheinen als Banner. Prüfung läuft solange der Dienst läuft (kein Wecker-Receiver). | gebaut, ungetestet |
+| 5 | Mikrofon-/Kamera-Anzeige | Banner "Mikrofon in Benutzung" (`AudioManager.registerAudioRecordingCallback`) und "Kamera in Benutzung" (`CameraManager.AvailabilityCallback`). Android nennt für fremde Apps keinen Namen, nur "irgendeine App". Taschenlampe des Forks wird ignoriert. | gebaut, ungetestet |
+
+Weitere Ideen (NICHT gebaut, nur Notiz): Benachrichtigungsverlauf mit Regeln pro App; Ausblenden bei Vollbild-Spielen; Aufgaben aus einer Aufgaben-App; Liedtext-Feinschliff. Neue Experimente immer in dieses Untermenü, nicht in die normalen Seiten.
+Neue Texte: `tr("Russisch", "English")` im Code; Deutsch in `assets/i18n/de.json` ergänzen (die anderen Tabellen fallen ohne Eintrag auf Englisch zurück, de darf Obermenge sein).
+
 ## Karte des Codes (`app/src/main/java/com/akira/island/`)
 - `island/`: Compose-UI (`IslandOverlay.kt` Überlager + Gesten, `Compact.kt`, `Expanded.kt`, `GlassSurface.kt`/`IslandSurface.kt` Glas, `Banners.kt`).
 - `service/`: `IslandService.kt` (Bedienungshilfe), `NotifListener.kt`, `MediaMonitor.kt`, `TimerAlarm.kt`/`ClockScreen.kt`/`LiveParser.kt` (Timer, Wecker), `IslandBackdropBlur.kt`/`BlurStrength.kt` (System-Blur), `SystemEvents.kt`, `HeadsetBatteryTracker.kt`.

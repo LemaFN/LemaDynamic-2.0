@@ -112,6 +112,7 @@ class IslandService : AccessibilityService() {
     private var payReader: PayScreenReader? = null
     private var scrollToTop: ScrollToTop? = null
     private var alarmMonitor: AlarmMonitor? = null
+    private var experimental: ExperimentalFeatures? = null
     private var screenEvents = false
     private var connected = false
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
@@ -242,6 +243,7 @@ class IslandService : AccessibilityService() {
                 if (message != null) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             })
         alarmMonitor = AlarmMonitor(this).also { runCatching { it.start() } }
+        experimental = ExperimentalFeatures(this, scope).also { runCatching { it.start() } }
         WeatherRepo.start(this, scope)
         IslandBus.serviceRunning.value = display != null && touch != null
         faceUnlock = com.akira.island.face.FaceUnlockController(this, scope).also { it.start() }

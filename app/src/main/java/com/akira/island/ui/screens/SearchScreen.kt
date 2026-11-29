@@ -85,6 +85,7 @@ private fun searchCatalog(): List<SearchItem> {
         SearchItem(tr("Значок приложения", "App icon"), tr("О приложении", "About"), Screen.LAUNCHER, "скрыть значок рабочий стол лаунчер плитка hide icon home screen launcher tile"),
         SearchItem(tr("Разрешения", "Permissions"), features, Screen.PERMISSIONS, "доступ специальные возможности запрещено accessibility restricted settings permission"),
         SearchItem(tr("Не выгружать остров", "Keep the island running"), features, Screen.KEEPALIVE, "фон перезапуск остановка батарея background restart crash battery"),
+        SearchItem(tr("Экспериментальные функции", "Experimental features"), features, Screen.EXPERIMENTAL, "календарь скриншот напоминания микрофон камера живая активность calendar screenshot reminders microphone camera live activity Kalender Erinnerungen"),
         SearchItem(tr("Банки", "Banks"), features, Screen.BANKS, "банк не открывается bank blocked accessibility"),
         SearchItem(tr("Диагностика оплаты", "Payment diagnostics"), features, Screen.PAYDIAG, "NFC оплата перевод Т-Банк Belkart payment transfer"),
     )

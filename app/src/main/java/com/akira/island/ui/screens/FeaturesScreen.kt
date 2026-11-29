@@ -79,6 +79,7 @@ import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
@@ -126,6 +127,13 @@ fun FeaturesScreen(open: (Screen) -> Unit) {
             GroupItem(Pos.Last, Icons.Rounded.Dashboard, tr("Дополнительная панель", "Extra controls"),
                 tr("Ярлыки, громкость, яркость и погода", "Shortcuts, volume, brightness and weather"),
                 color = Tile.Teal, onClick = { open(Screen.EXTRAS) }) { Arrow() }
+        }
+
+        SectionHeader(tr("Эксперименты", "Experiments"))
+        Group {
+            GroupItem(Pos.Single, Icons.Rounded.Science, tr("Экспериментальные функции", "Experimental features"),
+                tr("Календарь, напоминания, скриншот, микрофон и камера, живые карточки", "Calendar, reminders, screenshots, microphone and camera, live cards"),
+                color = Tile.Orange, badge = tr("Бета", "Beta"), onClick = { open(Screen.EXPERIMENTAL) }) { Arrow() }
         }
 
         SectionHeader(tr("Общие", "General"))

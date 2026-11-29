@@ -472,6 +472,8 @@ object LiveApps {
         pkg in nav || category == Notification.CATEGORY_NAVIGATION -> LiveKind.NAV
         pkg in ride -> LiveKind.RIDE
         pkg in delivery -> LiveKind.DELIVERY
+        // Experimentelle Features: vom Nutzer gewählte Apps (laufende Benachrichtigung = Live-Aktivität)
+        com.akira.island.data.ExperimentalRepo.state.value.let { it.liveApps && pkg in it.liveAppList } -> LiveKind.DELIVERY
         else -> null
     }
 }

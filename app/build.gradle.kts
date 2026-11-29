@@ -21,6 +21,17 @@ android {
     // Ключ подписи в репозитории не хранится: релизный APK собирается без подписи,
     // а подписывает его CI ключом из секретов GitHub (см. .github/workflows/android.yml).
     // Отладочная сборка подписывается обычным отладочным ключом Android Studio.
+    // Feste Debug-Signatur (nur Debug, kein Geheimnis): Ohne sie erzeugt jeder GitHub-Lauf einen neuen Zufallsschlüssel,
+    // und Android lehnt Updates der Debug-App mit "Paket steht in Konflikt" ab.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         // Debug-Version läuft neben dem Original (com.akira.island), ohne Signatur-Konflikt
         debug {

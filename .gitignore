@@ -6,6 +6,8 @@ local.properties
 *.jks
 *.p12
 *.keystore
+# Ausnahme: feste Debug-Signatur des Forks (kein Geheimnis, nur für Debug-Builds)
+!app/debug.keystore
 .idea/
 *.iml
 .DS_Store

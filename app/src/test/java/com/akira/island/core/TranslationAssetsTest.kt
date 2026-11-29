@@ -19,7 +19,9 @@ class TranslationAssetsTest {
         val baseline = Json.parseToJsonElement(File(assets, "fr.json").readText()).jsonObject.keys
         for (language in listOf("id", "pt", "kk", "fr", "es", "de")) {
             val table = Json.parseToJsonElement(File(assets, "$language.json").readText()).jsonObject
-            assertEquals("$language must cover the same strings as the other translations", baseline, table.keys)
+            // Deutsch (Fork) enthält zusätzlich Texte, die der Autor nie in die Tabellen aufgenommen hat
+            if (language == "de") assertTrue("de must cover all baseline strings", table.keys.containsAll(baseline))
+            else assertEquals("$language must cover the same strings as the other translations", baseline, table.keys)
             for ((key, value) in table) {
                 val text = value.jsonPrimitive.content
                 assertTrue("$language has an empty translation for $key", text.isNotBlank())

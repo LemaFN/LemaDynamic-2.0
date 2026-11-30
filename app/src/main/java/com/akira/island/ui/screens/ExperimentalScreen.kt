@@ -181,7 +181,13 @@ fun ExperimentalScreen(onBack: () -> Unit) {
                 ExperimentalRepo.update { copy(privacyCamera = it) }
             }
             GroupItem(Pos.Last, Icons.Rounded.PlayArrow, tr("Показать пример", "Show a sample"), null, color = Tile.Gray, onClick = {
-                IslandBus.post(ExperimentalFeatures.micNotice())
+                // Nur das zeigen, was eingeschaltet ist; sind beide an, erst Mikrofon, dann Kamera
+                val mic = s.privacyMic || !s.privacyCamera
+                if (mic) IslandBus.post(ExperimentalFeatures.micNotice())
+                if (s.privacyCamera) {
+                    if (mic) scope.launch { kotlinx.coroutines.delay(4500); IslandBus.post(ExperimentalFeatures.cameraNotice()) }
+                    else IslandBus.post(ExperimentalFeatures.cameraNotice())
+                }
             })
         }
         SettingsHint(tr("Android не сообщает остров, КАКОЕ приложение использует микрофон или камеру, — только что это происходит. Фонарик и разблокировка по лицу не считаются.",

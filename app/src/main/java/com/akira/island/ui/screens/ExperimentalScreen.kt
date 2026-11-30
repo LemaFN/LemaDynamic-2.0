@@ -47,6 +47,8 @@ fun ExperimentalScreen(onBack: () -> Unit) {
     var apps by remember { mutableStateOf<List<ResolveInfo>?>(null) }
     var reminderText by remember { mutableStateOf("") }
     var reminderMin by remember { mutableStateOf("10") }
+    var reminderClock by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var reminderRepeat by remember { mutableStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
 
     // Erlaubnis erst beim Einschalten anfragen; nach «Zulassen» läuft die gemerkte Aktion
@@ -86,6 +88,15 @@ fun ExperimentalScreen(onBack: () -> Unit) {
         }
         SettingsHint(tr("Читается только на телефоне, ничего не отправляется. Целодневные события пропускаются.",
             "Read on the phone only, nothing is sent anywhere. All-day events are skipped."))
+        Group {
+            GroupToggle(Pos.Single, Icons.Rounded.Today, tr("Строка «Сегодня»", "“Today” line"),
+                tr("Ближайшее событие дня на странице «Сводка» в раскрытом острове", "Your next event of the day on the Brief page of the expanded island"), s.todayLine, color = Tile.Red) { on ->
+                if (on) withPermission(Manifest.permission.READ_CALENDAR) { ExperimentalRepo.update { copy(todayLine = true) } }
+                else ExperimentalRepo.update { copy(todayLine = false) }
+            }
+        }
+        SettingsHint(tr("Нужна «Сводка» (Допы → Сводка) и страница «Дата и время». Обновляется раз в минуту.",
+            "Needs the Brief page to be on (Extras → Brief) and its Date and time page. Updates once a minute."))
 
         // 2. Live-Karte für beliebige Apps
         SectionHeader(tr("Живая карточка для любых приложений", "Live card for any app"))
@@ -124,8 +135,8 @@ fun ExperimentalScreen(onBack: () -> Unit) {
             if (s.screenshot) GroupItem(Pos.Last, Icons.Rounded.PlayArrow, tr("Показать пример", "Show a sample"), null, color = Tile.Gray,
                 onClick = { IslandBus.post(ExperimentalFeatures.screenshotNotice()) })
         }
-        SettingsHint(tr("Нужен доступ к фото (на Android 14 — ко всем, не «выбранным»). Остров только замечает новый снимок и не читает его содержимое.",
-            "Needs photo access (on Android 14 choose all photos, not “selected”). The island only notices a new screenshot and never reads its content."))
+        SettingsHint(tr("Нужен доступ к фото (на Android 14 — ко всем, не «выбранным»). На плашке — маленькое превью, нажатие открывает снимок. Ничего не отправляется.",
+            "Needs photo access (on Android 14 choose all photos, not “selected”). The banner shows a small preview and tapping it opens the screenshot. Nothing is sent anywhere."))
 
         // 4. Erinnerungen
         SectionHeader(tr("Напоминания", "Reminders"))
@@ -137,7 +148,8 @@ fun ExperimentalScreen(onBack: () -> Unit) {
             if (s.reminders) {
                 s.reminderList.sortedBy { it.at }.forEach { r ->
                     GroupItem(Pos.Middle, Icons.Rounded.Alarm, r.text.ifBlank { tr("Напоминание", "Reminder") },
-                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(r.at)), color = Tile.Orange) {
+                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(r.at)) +
+                            when (r.repeatDays) { 1 -> " · " + tr("каждый день", "daily"); 7 -> " · " + tr("каждую неделю", "weekly"); else -> "" }, color = Tile.Orange) {
                         IconButton(onClick = { ExperimentalRepo.update { copy(reminderList = reminderList - r) } }) {
                             Icon(Icons.Rounded.Close, tr("Удалить", "Delete"), tint = Ui.Sub)
                         }
@@ -153,16 +165,42 @@ fun ExperimentalScreen(onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(reminderMin, { reminderMin = it.filter(Char::isDigit).take(4) }, label = { Text(tr("Минуты", "Minutes")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                Button(enabled = reminderText.isNotBlank() && (reminderMin.toIntOrNull() ?: 0) >= 1, onClick = {
-                    val min = reminderMin.toInt().coerceIn(1, 10080)
-                    val r = Reminder(System.currentTimeMillis(), reminderText.trim(), System.currentTimeMillis() + min * 60_000L)
+                Button(enabled = reminderText.isNotBlank() && (reminderClock != null || (reminderMin.toIntOrNull() ?: 0) >= 1), onClick = {
+                    val now = System.currentTimeMillis()
+                    val clock = reminderClock
+                    val at = if (clock != null) {
+                        // Nächstes Vorkommen dieser Uhrzeit (heute, sonst morgen)
+                        val c = java.util.Calendar.getInstance().apply {
+                            set(java.util.Calendar.HOUR_OF_DAY, clock.first); set(java.util.Calendar.MINUTE, clock.second)
+                            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+                            if (timeInMillis <= now) add(java.util.Calendar.DAY_OF_YEAR, 1)
+                        }
+                        c.timeInMillis
+                    } else now + reminderMin.toInt().coerceIn(1, 10080) * 60_000L
+                    val r = Reminder(now, reminderText.trim(), at, reminderRepeat)
                     ExperimentalRepo.update { copy(reminderList = reminderList + r) }
                     reminderText = ""
                 }) { Text(tr("Добавить", "Add")) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 10, 30, 60).forEach { min ->
-                    TextButton(onClick = { reminderMin = min.toString() }) { Text(trf("через {0} мин", "in {0} min", min)) }
+                    TextButton(onClick = { reminderMin = min.toString(); reminderClock = null }) { Text(trf("через {0} мин", "in {0} min", min)) }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val clock = reminderClock
+                TextButton(onClick = {
+                    android.app.TimePickerDialog(context, { _, h, m -> reminderClock = h to m }, clock?.first ?: 8, clock?.second ?: 0,
+                        android.text.format.DateFormat.is24HourFormat(context)).show()
+                }) {
+                    Text(if (clock == null) tr("В определённое время…", "At a set time…")
+                        else trf("В {0}", "At {0}", "%02d:%02d".format(clock.first, clock.second)))
+                }
+                if (clock != null) TextButton(onClick = { reminderClock = null }) { Text(tr("Сбросить", "Clear")) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to tr("Один раз", "Once"), 1 to tr("Каждый день", "Daily"), 7 to tr("Каждую неделю", "Weekly")).forEach { (days, label) ->
+                    FilterChip(selected = reminderRepeat == days, onClick = { reminderRepeat = days }, label = { Text(label) })
                 }
             }
         }
@@ -192,6 +230,24 @@ fun ExperimentalScreen(onBack: () -> Unit) {
         }
         SettingsHint(tr("Android не сообщает остров, КАКОЕ приложение использует микрофон или камеру, — только что это происходит. Фонарик и разблокировка по лицу не считаются.",
             "Android doesn't tell the island WHICH app uses the microphone or camera — only that it happens. The flashlight and face unlock don't count."))
+
+        // 6. Netzwechsel
+        SectionHeader(tr("Сеть", "Network"))
+        Group {
+            GroupToggle(if (s.network) Pos.First else Pos.Single, Icons.Rounded.SignalCellularAlt, tr("Смена сети", "Network changes"),
+                tr("Плашка: мобильная сеть вместо Wi-Fi, нет сети, снова онлайн", "A banner: mobile data instead of Wi-Fi, offline, back online"), s.network, color = Tile.Orange) { on ->
+                ExperimentalRepo.update { copy(network = on) }
+            }
+            if (s.network) GroupItem(Pos.Last, Icons.Rounded.PlayArrow, tr("Показать пример", "Show a sample"), null, color = Tile.Gray, onClick = {
+                IslandBus.post(ExperimentalFeatures.cellularNotice())
+                scope.launch {
+                    kotlinx.coroutines.delay(4500); IslandBus.post(ExperimentalFeatures.offlineNotice())
+                    kotlinx.coroutines.delay(4500); IslandBus.post(ExperimentalFeatures.onlineNotice())
+                }
+            })
+        }
+        SettingsHint(tr("Подключение и отключение Wi-Fi уже есть в «События». Здесь — только смена на мобильную сеть и потеря интернета. Короткие обрывы до 4 секунд не считаются.",
+            "Wi-Fi connecting and disconnecting is already in Events. This only covers switching to mobile data and losing the connection. Drops shorter than 4 seconds don't count."))
         Spacer(Modifier.height(24.dp))
     }
 

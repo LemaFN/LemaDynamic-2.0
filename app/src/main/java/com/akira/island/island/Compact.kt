@@ -463,7 +463,11 @@ private fun WideNotice(n: Notice, s: IslandSettings, wideWidth: Dp) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Icon(n.icon, null, tint = n.tint, modifier = Modifier.size(height * 0.355f).scale(pop.value))
+            if (n.thumb != null) {
+                Image(n.thumb, null, Modifier.size(height * 0.62f).scale(pop.value).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop)
+            } else {
+                Icon(n.icon, null, tint = n.tint, modifier = Modifier.size(height * 0.355f).scale(pop.value))
+            }
             Spacer(Modifier.width(9.dp))
             // «Не беспокоить», «Режим полёта» не влезают до камеры — шрифт чуть меньше, а не многоточие
             FitText(n.title, Color.White, 17.sp, 13.sp, FontWeight.SemiBold.island, Modifier.weight(1f, fill = false))

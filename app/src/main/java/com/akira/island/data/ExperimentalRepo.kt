@@ -7,7 +7,13 @@ import kotlinx.serialization.json.Json
 
 /** Kurz-Erinnerung aus «Experimentelle Features»: Text und Zeitpunkt (System.currentTimeMillis). */
 @Serializable
-data class Reminder(val id: Long, val text: String, val at: Long)
+data class Reminder(
+    val id: Long,
+    val text: String,
+    val at: Long,
+    /** 0 = einmalig, 1 = täglich, 7 = wöchentlich */
+    val repeatDays: Int = 0,
+)
 
 /**
  * Einstellungen der «Experimentellen Features». Alles ist standardmäßig AUS. Eigene Datei (SharedPreferences
@@ -18,6 +24,8 @@ data class ExperimentalSettings(
     /** 1. Kalender: Banner kurz vor einem Termin */
     val calendar: Boolean = false,
     val calendarLeadMin: Int = 10,
+    /** Zeile «Heute» (nächster Termin) auf der Übersichtsseite */
+    val todayLine: Boolean = false,
     /** 2. Live-Karte für beliebige Apps: Pakete, deren laufende Benachrichtigung als Live-Aktivität erscheint */
     val liveApps: Boolean = false,
     val liveAppList: List<String> = emptyList(),
@@ -29,6 +37,8 @@ data class ExperimentalSettings(
     /** 5. Mikrofon-/Kamera-Anzeige */
     val privacyMic: Boolean = false,
     val privacyCamera: Boolean = false,
+    /** 6. Netzwechsel: Mobilfunk statt WLAN, Offline, wieder online */
+    val network: Boolean = false,
 )
 
 object ExperimentalRepo {

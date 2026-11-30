@@ -7,6 +7,11 @@ import android.database.ContentObserver
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
+import android.content.ContentUris
+import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -15,7 +20,10 @@ import android.os.SystemClock
 import android.provider.CalendarContract
 import android.provider.MediaStore
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -27,6 +35,9 @@ import com.akira.island.core.Tints
 import com.akira.island.core.tr
 import com.akira.island.core.trf
 import com.akira.island.data.ExperimentalRepo
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +56,9 @@ import kotlin.math.ceil
  * `collectLatest` die Arbeit ab und die Callbacks werden im `finally` wieder abgemeldet.
  * Alle Meldungen gehen als gewöhnliche [Notice] über [IslandBus].
  */
+/** Termin für die Zeile «Heute»: Beginn (ms) und Titel. */
+class TodayEvent(val begin: Long, val end: Long, val title: String)
+
 class ExperimentalFeatures(private val context: Context, private val scope: CoroutineScope) {
     companion object {
         /** Die Banner stehen hier, damit die Einstellungsseite dieselben als «Test» zeigen kann. */
@@ -57,12 +71,39 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             extraMs = 2_000,
         )
 
-        fun screenshotNotice() = Notice(
+        fun screenshotNotice(thumb: ImageBitmap? = null, uri: Uri? = null) = Notice(
             title = tr("Скриншот", "Screenshot"),
             state = tr("Сохранён", "Saved"),
             icon = Icons.Rounded.Screenshot,
             tint = Tints.Blue,
+            thumb = thumb,
+            openUri = uri,
+            extraMs = if (uri != null) 1_500 else 0,
         )
+
+        fun cellularNotice() = Notice(
+            title = tr("Мобильная сеть", "Mobile data"),
+            state = tr("Вместо Wi-Fi", "Instead of Wi-Fi"),
+            icon = Icons.Rounded.SignalCellularAlt,
+            tint = Tints.Orange,
+        )
+
+        fun offlineNotice() = Notice(
+            title = tr("Нет сети", "No network"),
+            state = tr("Офлайн", "Offline"),
+            icon = Icons.Rounded.CloudOff,
+            tint = Tints.Red,
+        )
+
+        fun onlineNotice() = Notice(
+            title = tr("Сеть", "Network"),
+            state = tr("Снова онлайн", "Back online"),
+            icon = Icons.Rounded.Cloud,
+            tint = Tints.Green,
+        )
+
+        /** Nächster Termin heute für die Zeile «Heute» auf der Übersichtsseite (null = nichts mehr heute). */
+        val today = MutableStateFlow<TodayEvent?>(null)
 
         fun reminderNotice(text: String) = Notice(
             title = text.take(40).ifBlank { tr("Напоминание", "Reminder") },
@@ -96,6 +137,8 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
         watch({ it.reminders }) { watchReminders() }
         watch({ it.privacyMic }) { watchMicrophone() }
         watch({ it.privacyCamera }) { watchCamera() }
+        watch({ it.todayLine }) { watchToday() }
+        watch({ it.network }) { watchNetwork() }
     }
 
     /** Hauptschalter der Insel und der jeweilige Feature-Schalter müssen an sein. */
@@ -167,7 +210,9 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
                     if (shot <= (lastId ?: 0L)) return@launch
                     lastId = shot
                     if (!islandOn() || !IslandBus.screenOn.value) return@launch
-                    IslandBus.post(screenshotNotice())
+                    val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, shot)
+                    val thumb = withContext(Dispatchers.IO) { thumbnail(uri) }
+                    IslandBus.post(screenshotNotice(thumb, uri))
                 }
             }
         }
@@ -178,6 +223,17 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             context.contentResolver.unregisterContentObserver(observer)
         }
     }
+
+    /** Kleines Vorschaubild; nur dieses Bild wird gelesen, nichts davon verlässt das Handy. */
+    private fun thumbnail(uri: Uri): ImageBitmap? = runCatching {
+        val bmp: Bitmap? = if (Build.VERSION.SDK_INT >= 29) {
+            context.contentResolver.loadThumbnail(uri, android.util.Size(160, 160), null)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, ContentUris.parseId(uri), MediaStore.Images.Thumbnails.MINI_KIND, null)
+        }
+        bmp?.asImageBitmap()
+    }.getOrNull()
 
     private fun latestImageId(): Long? = runCatching {
         context.contentResolver.query(
@@ -218,7 +274,19 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
                 val now = System.currentTimeMillis()
                 val due = ExperimentalRepo.state.value.reminderList.filter { it.at <= now }
                 if (due.isNotEmpty()) {
-                    ExperimentalRepo.update { copy(reminderList = reminderList.filter { r -> due.none { it.id == r.id } }) }
+                    // Einmalige verschwinden, wiederkehrende rücken auf das nächste Mal vor (nie in die Vergangenheit)
+                    ExperimentalRepo.update {
+                        copy(reminderList = reminderList.mapNotNull { r ->
+                            when {
+                                due.none { it.id == r.id } -> r
+                                r.repeatDays <= 0 -> null
+                                else -> {
+                                    val step = r.repeatDays * 86_400_000L
+                                    r.copy(at = r.at + step * ((now - r.at) / step + 1))
+                                }
+                            }
+                        })
+                    }
                     for (r in due) {
                         IslandBus.post(reminderNotice(r.text))
                     }
@@ -277,6 +345,97 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             awaitCancellation()
         } finally {
             runCatching { cameras.unregisterAvailabilityCallback(callback) }
+        }
+    }
+
+    // ---- 1b. Zeile «Heute» ------------------------------------------------------------------------------------
+
+    private suspend fun watchToday() {
+        try {
+            while (true) {
+                if (granted(Manifest.permission.READ_CALENDAR)) {
+                    val now = System.currentTimeMillis()
+                    val cal = java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, 23); set(java.util.Calendar.MINUTE, 59); set(java.util.Calendar.SECOND, 59)
+                    }
+                    val next = withContext(Dispatchers.IO) { todayEvents(now, cal.timeInMillis) }.firstOrNull()
+                    today.value = next
+                } else today.value = null
+                delay(60_000)
+            }
+        } finally {
+            today.value = null
+        }
+    }
+
+    /** Termine von jetzt bis Tagesende: laufende und kommende, ohne ganztägige. */
+    private fun todayEvents(from: Long, to: Long): List<TodayEvent> {
+        val out = ArrayList<TodayEvent>()
+        runCatching {
+            val projection = arrayOf(
+                CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
+                CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
+            )
+            CalendarContract.Instances.query(context.contentResolver, projection, from, to)?.use { c ->
+                while (c.moveToNext()) {
+                    if (c.getInt(3) != 0) continue
+                    out += TodayEvent(c.getLong(1), c.getLong(2), c.getString(0).orEmpty())
+                }
+            }
+        }
+        return out.filter { it.end > from }.sortedBy { it.begin }
+    }
+
+    // ---- 6. Netzwechsel ---------------------------------------------------------------------------------------
+
+    private suspend fun watchNetwork() {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
+        // Zustand: null = unbekannt (erster Aufruf), sonst «wifi», «cell», «other» oder «none»
+        var state: String? = null
+        var pendingOffline: kotlinx.coroutines.Job? = null
+        fun kindOf(caps: NetworkCapabilities?): String = when {
+            caps == null -> "none"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cell"
+            else -> "other"
+        }
+        fun change(next: String) {
+            val before = state
+            state = next
+            if (before == null || before == next) return
+            if (!islandOn()) return
+            when {
+                next == "cell" && before == "wifi" -> IslandBus.post(cellularNotice())
+                next == "none" -> pendingOffline = scope.launch {
+                    // Kurze Aussetzer beim Wechseln zwischen Netzen sind kein «Offline»
+                    delay(4_000)
+                    IslandBus.post(offlineNotice())
+                }
+                before == "none" && next != "none" -> IslandBus.post(onlineNotice())
+            }
+        }
+        var current: Network? = null
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                current = network
+                pendingOffline?.cancel(); pendingOffline = null
+                val kind = if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) kindOf(caps) else "none"
+                main.post { change(kind) }
+            }
+
+            override fun onLost(network: Network) {
+                // Beim Wechsel WLAN → Mobilfunk meldet Android das alte Netz oft nachträglich als verloren
+                if (network != current) return
+                main.post { change("none") }
+            }
+        }
+        state = kindOf(runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull())
+        cm.registerDefaultNetworkCallback(callback, main)
+        try {
+            awaitCancellation()
+        } finally {
+            pendingOffline?.cancel()
+            runCatching { cm.unregisterNetworkCallback(callback) }
         }
     }
 }

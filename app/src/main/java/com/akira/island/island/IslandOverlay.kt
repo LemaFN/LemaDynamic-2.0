@@ -936,6 +936,12 @@ private fun onTap(context: Context, act: Act, expanded: Boolean, s: IslandSettin
                 return
             }
             act.n.openPkg?.let { Controls.openApp(context, it) }
+            act.n.openUri?.let { uri ->
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "image/*")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                }
+            }
             act.n.alarm?.let { openAlarm(context, it) }
             IslandBus.notice.value = null
         }

@@ -316,6 +316,10 @@ data class Notice(
     val alarm: AlarmInfo? = null,
     /** Новая версия для плашки NoticeStyle.UPDATE; null — уже обновились */
     val update: com.akira.island.update.Release? = null,
+    /** Experimentelle Features: Vorschaubild statt Symbol (Screenshot) */
+    val thumb: ImageBitmap? = null,
+    /** Experimentelle Features: Nachricht per Antippen mit dieser Adresse öffnen (Screenshot in der Galerie) */
+    val openUri: android.net.Uri? = null,
     val id: Long = ids.incrementAndGet(),
 ) {
     private companion object {

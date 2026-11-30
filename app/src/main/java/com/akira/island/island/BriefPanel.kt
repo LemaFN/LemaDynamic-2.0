@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,6 +168,17 @@ private fun ColumnScope.BriefClockPage(
     Text(date, color = Color.LightGray, fontSize = 13.sp, lineHeight = 17.sp,
         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
     PinnedShortcutRow()
+    // Experimentell (Funktionen → Experimentelle Features): nächster Termin heute
+    val todayEvent by com.akira.island.service.ExperimentalFeatures.today.collectAsState()
+    todayEvent?.let { e ->
+        val whenText = if (e.begin <= now) tr("Сейчас", "Now") else DateFormat.getTimeFormat(context).format(Date(e.begin))
+        Row(Modifier.fillMaxWidth().testTag("brief-today"), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Event, null, tint = Tints.Red, modifier = Modifier.size(16.dp))
+            FitText(trf("Сегодня · {0} {1}", "Today · {0} {1}", whenText, e.title.ifBlank { tr("Событие", "Event") }),
+                Color.White, 13.sp, 9.sp, FontWeight.Medium.island, Modifier.weight(1f))
+        }
+    }
     if (battery.level >= 0) Row(Modifier.testTag("brief-battery"), verticalAlignment = Alignment.CenterVertically) {
         BatteryGlyph(battery.level, when {
             battery.charging -> Tints.Green

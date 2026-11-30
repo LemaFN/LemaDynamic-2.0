@@ -15,7 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -43,6 +46,7 @@ fun ExperimentalScreen(onBack: () -> Unit) {
     var leadDialog by remember { mutableStateOf(false) }
     var apps by remember { mutableStateOf<List<ResolveInfo>?>(null) }
     var reminderText by remember { mutableStateOf("") }
+    var reminderMin by remember { mutableStateOf("10") }
     var message by remember { mutableStateOf<String?>(null) }
 
     // Erlaubnis erst beim Einschalten anfragen; nach «Zulassen» läuft die gemerkte Aktion
@@ -107,7 +111,7 @@ fun ExperimentalScreen(onBack: () -> Unit) {
             }
         }
         SettingsHint(tr("Нужна включённая «Навигация, такси и доставка» в динамических карточках. Заголовок и текст берутся из уведомления приложения; насколько хорошо они подойдут, пока неизвестно.",
-            "Needs “Dynamic cards → Navigation, taxi and delivery” to be on. Title and text come from the app's notification; how well they fit isn't known yet."))
+            "Some apps keep a notification pinned that you can't swipe away (weather, navigation, timers). Apps you add here get that notification shown on the island as a live card. Needs “Dynamic cards → Navigation, taxi and delivery” to be on. How well it fits depends on the app and isn't known yet."))
 
         // 3. Screenshot-Banner
         SectionHeader(tr("Скриншот", "Screenshot"))
@@ -140,19 +144,25 @@ fun ExperimentalScreen(onBack: () -> Unit) {
                     }
                 }
                 GroupItem(Pos.Last, Icons.Rounded.Info, tr("Новое напоминание", "New reminder"),
-                    tr("Введите текст и выберите, через сколько", "Type a text and choose how long from now"), color = Tile.Gray)
+                    tr("Введите текст и минуты — или выберите быстрый вариант", "Type a text and the minutes — or tap a quick choice"), color = Tile.Gray)
             }
         }
         if (s.reminders) {
             OutlinedTextField(reminderText, { reminderText = it.take(60) }, label = { Text(tr("Текст", "Text")) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(reminderMin, { reminderMin = it.filter(Char::isDigit).take(4) }, label = { Text(tr("Минуты", "Minutes")) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                Button(enabled = reminderText.isNotBlank() && (reminderMin.toIntOrNull() ?: 0) >= 1, onClick = {
+                    val min = reminderMin.toInt().coerceIn(1, 10080)
+                    val r = Reminder(System.currentTimeMillis(), reminderText.trim(), System.currentTimeMillis() + min * 60_000L)
+                    ExperimentalRepo.update { copy(reminderList = reminderList + r) }
+                    reminderText = ""
+                }) { Text(tr("Добавить", "Add")) }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(10, 30, 60).forEach { min ->
-                    TextButton(enabled = reminderText.isNotBlank(), onClick = {
-                        val r = Reminder(System.currentTimeMillis(), reminderText.trim(), System.currentTimeMillis() + min * 60_000L)
-                        ExperimentalRepo.update { copy(reminderList = reminderList + r) }
-                        reminderText = ""
-                    }) { Text(trf("через {0} мин", "in {0} min", min)) }
+                listOf(1, 10, 30, 60).forEach { min ->
+                    TextButton(onClick = { reminderMin = min.toString() }) { Text(trf("через {0} мин", "in {0} min", min)) }
                 }
             }
         }

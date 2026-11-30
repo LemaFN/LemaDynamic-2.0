@@ -998,5 +998,8 @@
   "{0} min before": "{0} Min. vorher",
   "“Meeting in 10 min” from your phone's calendar": "„Termin in 10 Min.“ aus dem Kalender deines Handys",
   "“Screenshot saved” banner": "Banner „Screenshot gespeichert“",
-  "Needs “Dynamic cards → Navigation, taxi and delivery” to be on. Title and text come from the app's notification; how well they fit isn't known yet.": "„Dynamische Karten → Navigation, Taxi und Lieferdienste“ muss an sein. Titel und Text stammen aus der Benachrichtigung der App; wie gut sie passen, ist noch unbekannt."
+  "Minutes": "Minuten",
+  "Add": "Hinzufügen",
+  "Type a text and the minutes — or tap a quick choice": "Text und Minuten eingeben – oder eine Schnellauswahl antippen",
+  "Some apps keep a notification pinned that you can't swipe away (weather, navigation, timers). Apps you add here get that notification shown on the island as a live card. Needs “Dynamic cards → Navigation, taxi and delivery” to be on. How well it fits depends on the app and isn't known yet.": "Manche Apps halten eine Benachrichtigung dauerhaft fest, die du nicht wegwischen kannst (Wetter, Navigation, Timer). Für Apps, die du hier hinzufügst, zeigt die Island diese Benachrichtigung als Live-Karte. „Dynamische Karten → Navigation, Taxi und Lieferdienste“ muss an sein. Wie gut es passt, hängt von der App ab und ist noch unbekannt."
 }

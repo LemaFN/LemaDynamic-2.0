@@ -106,6 +106,9 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
         /** Letzte Meldung des Screenshot-Beobachters (zur Fehlersuche, wird auf der Einstellungsseite gezeigt). */
         val shotLog = MutableStateFlow("")
 
+        /** Letzter Zustand des Kalender-Beobachters (zur Fehlersuche). */
+        val calLog = MutableStateFlow("")
+
         /** Nächster Termin heute für die Zeile «Heute» auf der Übersichtsseite (null = nichts mehr heute). */
         val today = MutableStateFlow<TodayEvent?>(null)
 
@@ -164,6 +167,7 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
     private suspend fun watchCalendar() {
         val announced = HashSet<String>()
         while (true) {
+            calLog.value = calendarStatus()
             if (islandOn() && IslandBus.screenOn.value && granted(Manifest.permission.READ_CALENDAR)) {
                 val leadMin = ExperimentalRepo.state.value.calendarLeadMin.coerceIn(1, 120)
                 val now = System.currentTimeMillis()
@@ -178,6 +182,20 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             }
             delay(30_000)
         }
+    }
+
+    /** Zustand für die Einstellungsseite: Erlaubnis, und welcher Termin in den nächsten 24 Stunden als Nächster kommt. */
+    private suspend fun calendarStatus(): String {
+        if (!granted(Manifest.permission.READ_CALENDAR)) return tr("Нет разрешения на календарь", "No calendar permission")
+        val now = System.currentTimeMillis()
+        val next = withContext(Dispatchers.IO) { upcomingEvents(now, now + 24 * 3_600_000L) }.firstOrNull()
+            ?: return tr("Разрешение есть, но в ближайшие 24 часа событий нет (целодневные не считаются)",
+                "Permission OK, but no events found in the next 24 hours (all-day events don't count)")
+        val minutes = ceil((next.begin - now) / 60_000.0).toInt()
+        val lead = ExperimentalRepo.state.value.calendarLeadMin
+        return trf("Разрешение есть. Следующее: «{0}» через {1} мин (плашка за {2} мин)",
+            "Permission OK. Next: “{0}” in {1} min (banner {2} min before)", next.title.take(24), minutes, lead) +
+            if (!islandOn()) " · " + tr("остров выключен", "island is off") else ""
     }
 
     private class CalEvent(val id: Long, val title: String, val begin: Long)

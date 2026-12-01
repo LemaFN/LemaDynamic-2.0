@@ -1029,5 +1029,8 @@
   "Banner sent": "Banner gesendet",
   "with preview": "mit Vorschau",
   "without preview": "ohne Vorschau",
-  "Status: ": "Status: "
+  "Status: ": "Status: ",
+  "No calendar permission": "Keine Kalender-Erlaubnis",
+  "Permission OK, but no events found in the next 24 hours (all-day events don't count)": "Erlaubnis da, aber keine Termine in den nächsten 24 Stunden gefunden (ganztägige zählen nicht)",
+  "Permission OK. Next: “{0}” in {1} min (banner {2} min before)": "Erlaubnis da. Nächster: „{0}“ in {1} Min. (Banner {2} Min. vorher)"
 }

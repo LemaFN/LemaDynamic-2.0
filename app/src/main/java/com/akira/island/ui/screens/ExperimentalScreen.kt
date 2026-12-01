@@ -86,6 +86,10 @@ fun ExperimentalScreen(onBack: () -> Unit) {
                     onClick = { IslandBus.post(ExperimentalFeatures.calendarNotice(tr("Встреча", "Meeting"), s.calendarLeadMin)) })
             }
         }
+        if (s.calendar) {
+            val calLog by ExperimentalFeatures.calLog.collectAsState()
+            if (calLog.isNotBlank()) SettingsHint(tr("Состояние: ", "Status: ") + calLog)
+        }
         SettingsHint(tr("Читается только на телефоне, ничего не отправляется. Целодневные события пропускаются.",
             "Read on the phone only, nothing is sent anywhere. All-day events are skipped."))
         Group {

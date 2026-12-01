@@ -135,6 +135,10 @@ fun ExperimentalScreen(onBack: () -> Unit) {
             if (s.screenshot) GroupItem(Pos.Last, Icons.Rounded.PlayArrow, tr("Показать пример", "Show a sample"), null, color = Tile.Gray,
                 onClick = { IslandBus.post(ExperimentalFeatures.screenshotNotice()) })
         }
+        if (s.screenshot) {
+            val shotLog by ExperimentalFeatures.shotLog.collectAsState()
+            if (shotLog.isNotBlank()) SettingsHint(tr("Состояние: ", "Status: ") + shotLog)
+        }
         SettingsHint(tr("Нужен доступ к фото (на Android 14 — ко всем, не «выбранным»). На плашке — маленькое превью, нажатие открывает снимок. Ничего не отправляется.",
             "Needs photo access (on Android 14 choose all photos, not “selected”). The banner shows a small preview and tapping it opens the screenshot. Nothing is sent anywhere."))
 

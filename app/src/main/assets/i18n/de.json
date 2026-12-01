@@ -1021,5 +1021,13 @@
   "Weekly": "Wöchentlich",
   "Network changes": "Netzwechsel",
   "A banner: mobile data instead of Wi-Fi, offline, back online": "Ein Banner: Mobilfunk statt WLAN, kein Netz, wieder online",
-  "Wi-Fi connecting and disconnecting is already in Events. This only covers switching to mobile data and losing the connection. Drops shorter than 4 seconds don't count.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um den Wechsel auf Mobilfunk und um verlorene Verbindung. Aussetzer unter 4 Sekunden zählen nicht."
+  "Wi-Fi connecting and disconnecting is already in Events. This only covers switching to mobile data and losing the connection. Drops shorter than 4 seconds don't count.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um den Wechsel auf Mobilfunk und um verlorene Verbindung. Aussetzer unter 4 Sekunden zählen nicht.",
+  "No photo access": "Kein Zugriff auf Fotos",
+  "Watching, waiting for a screenshot": "Beobachtung läuft, warte auf einen Screenshot",
+  "New image, but not a screenshot: ": "Neues Bild, aber kein Screenshot: ",
+  "Screenshot found, but the island is off or the screen is off": "Screenshot erkannt, aber die Island ist aus oder der Bildschirm ist aus",
+  "Banner sent": "Banner gesendet",
+  "with preview": "mit Vorschau",
+  "without preview": "ohne Vorschau",
+  "Status: ": "Status: "
 }

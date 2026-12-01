@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
 
 /**
@@ -101,6 +102,9 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             icon = Icons.Rounded.Cloud,
             tint = Tints.Green,
         )
+
+        /** Letzte Meldung des Screenshot-Beobachters (zur Fehlersuche, wird auf der Einstellungsseite gezeigt). */
+        val shotLog = MutableStateFlow("")
 
         /** Nächster Termin heute für die Zeile «Heute» auf der Übersichtsseite (null = nichts mehr heute). */
         val today = MutableStateFlow<TodayEvent?>(null)
@@ -201,18 +205,32 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
 
     private suspend fun watchScreenshots() {
         val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-        if (!granted(permission)) return
+        if (!granted(permission)) {
+            shotLog.value = tr("Нет доступа к фото", "No photo access")
+            return
+        }
         var lastId = latestImageId()
+        shotLog.value = tr("Слежение включено, жду снимок", "Watching, waiting for a screenshot")
         val observer = object : ContentObserver(main) {
             override fun onChange(selfChange: Boolean, uri: Uri?) {
                 scope.launch {
-                    val shot = withContext(Dispatchers.IO) { latestScreenshot() } ?: return@launch
+                    val shot = withContext(Dispatchers.IO) { latestScreenshot() }
+                    if (shot == null) {
+                        shotLog.value = tr("Новое изображение, но это не скриншот: ", "New image, but not a screenshot: ") + lastSeen
+                        return@launch
+                    }
                     if (shot <= (lastId ?: 0L)) return@launch
                     lastId = shot
-                    if (!islandOn() || !IslandBus.screenOn.value) return@launch
+                    if (!islandOn() || !IslandBus.screenOn.value) {
+                        shotLog.value = tr("Скриншот найден, но остров выключен или экран погашен", "Screenshot found, but the island is off or the screen is off")
+                        return@launch
+                    }
                     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, shot)
-                    val thumb = withContext(Dispatchers.IO) { thumbnail(uri) }
+                    // Превью не должно задерживать плашку: ждём его недолго, иначе показываем без него
+                    val thumb = withTimeoutOrNull(2_000) { withContext(Dispatchers.IO) { thumbnail(uri) } }
                     IslandBus.post(screenshotNotice(thumb, uri))
+                    shotLog.value = tr("Плашка отправлена", "Banner sent") + " · " +
+                        if (thumb != null) tr("с превью", "with preview") else tr("без превью", "without preview")
                 }
             }
         }
@@ -243,6 +261,8 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
     }.getOrNull()
 
     /** Id des neuesten Bildes, falls es ein frischer Screenshot ist (Name oder Ordner enthält «screenshot» o. ä.). */
+    @Volatile private var lastSeen = ""
+
     private fun latestScreenshot(): Long? = runCatching {
         val projection = buildList {
             add(MediaStore.Images.Media._ID)
@@ -261,6 +281,7 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             val text = "$path $name".lowercase()
             val fresh = System.currentTimeMillis() / 1000 - added <= 15
             val isShot = listOf("screenshot", "screen_shot", "bildschirmfoto", "скриншот", "снимок экрана", "capture d").any { it in text }
+            lastSeen = "$path$name · ${System.currentTimeMillis() / 1000 - added} s"
             if (fresh && isShot) c.getLong(0) else null
         }
     }.getOrNull()

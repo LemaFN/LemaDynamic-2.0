@@ -68,7 +68,7 @@ sealed interface DownloadState {
  * поэтому APK ставится поверх.
  */
 object UpdateChecker {
-    const val REPO = "Arusaky/Dynamic-Island-"
+    const val REPO = "LemaFN/LemaDynamic-2.0"
     private const val CHECK_EVERY_MS = 3 * 60 * 60 * 1000L
 
     val state = MutableStateFlow<UpdateState>(UpdateState.Idle)

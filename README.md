@@ -20,9 +20,7 @@ Notifications with reply · navigation · payments · music with lyrics · calls
 
 <img src="docs/preview-1.7.0.png" width="820" alt="Dynamic Island 1.7.0: illustrated shortcuts, clock, weather and custom text color previews">
 
-### [⬇️ Download the latest version](https://github.com/LemaFN/LemaDynamic-2.0/actions/workflows/debug-apk.yml)
-
-[What's new](#-whats-new-in-170) · [Features](#-features) · [Installation](#-installation) · [Gestures](#-gestures) · [Settings](#-settings) · [How it works](#-how-it-works)
+### [⬇️ Download the latest version (APK)](https://github.com/LemaFN/LemaDynamic-2.0/releases/latest/download/LemaIsland.apk) · [Features](#-features) · [Installation](#-installation) · [Gestures](#-gestures) · [Settings](#-settings) · [How it works](#-how-it-works)
 
 </div>
 
@@ -92,7 +90,7 @@ Short notices in the capsule, each can be turned on separately:
 
 ## 📥 Installation
 
-1. Open the newest run of [Debug-APK (Fork)](https://github.com/LemaFN/LemaDynamic-2.0/actions/workflows/debug-apk.yml), download the artifact **`LemaIsland-debug-apk`** (a ZIP with the APK inside; a GitHub login is needed) and install the APK.
+1. Download [**`LemaIsland.apk`**](https://github.com/LemaFN/LemaDynamic-2.0/releases/latest/download/LemaIsland.apk) (a plain APK, no ZIP) and install it.
 2. Open the app — on Home tap **Open accessibility** («Открыть спец. возможности») and turn on "Dynamic Island" («Динамический остров»).
    > On Android 13+ you'll see "Restricted setting": close it, open **App info → ⋮ → Allow restricted settings** and repeat step 2. The "⋮" menu item only appears after the first attempt.
 3. Home → **Permissions** («Разрешения»): turn on **Notification access** («Доступ к уведомлениям») — without it there's no music, downloads or Clock timers.
@@ -116,7 +114,7 @@ Short notices in the capsule, each can be turned on separately:
 New versions install over old ones; your settings are kept (from 1.6.0 or older — reinstall once, see above).
 
 > [!TIP]
-> To update, install the newest APK from the same Actions page over the old one. There are no releases yet.
+> To update, download the newest `LemaIsland.apk` from the same link and install it over the old one. The release is replaced on every build.
 
 ## 👆 Gestures
 

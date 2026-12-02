@@ -1,7 +1,8 @@
 name: Debug-APK (Fork)
 
-# Einfacher Build für den Fork: ohne Schlüssel, ohne Tests, ohne Release.
-# APK holen: Actions -> neuester Lauf -> Artifacts -> LemaIsland-debug-apk
+# Einfacher Build für den Fork: ohne Tests.
+# APK holen: Releases -> "Lema Island" -> LemaIsland.apk (direkt, ohne ZIP).
+# Oder: Actions -> neuester Lauf -> Artifacts -> LemaIsland-debug-apk (kommt von GitHub immer als ZIP).
 on:
   push:
     branches: ["**"]
@@ -33,3 +34,32 @@ jobs:
           name: LemaIsland-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
+
+  # Veröffentlicht die frisch gebaute APK als Release "latest" (nur Standard-Branch). Release-Dateien sind
+  # keine ZIP: der Link .../releases/latest/download/LemaIsland.apk lädt direkt die APK.
+  release:
+    needs: build
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: debug-apk-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LemaIsland-debug-apk
+          path: apk
+      - name: Release "latest" ersetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp apk/*.apk LemaIsland.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest LemaIsland.apk \
+            --target "$GITHUB_SHA" \
+            --title "Lema Island (Build ${{ github.run_number }})" \
+            --notes "Automatischer Debug-Build vom Stand ${GITHUB_SHA::7}. Direkter Download: LemaIsland.apk (keine ZIP). Wird bei jedem Push ersetzt." \
+            --latest

@@ -445,19 +445,30 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cell"
             else -> "other"
         }
+        // Letztes Netz, das wirklich Internet hatte (für «Mobilfunk statt WLAN» auch über einen kurzen Aussetzer hinweg)
+        var lastStable: String? = null
+        val offlineShown = java.util.concurrent.atomic.AtomicBoolean(false)
         fun change(next: String) {
             val before = state
             state = next
             if (before == null || before == next) return
             if (!islandOn()) return
-            when {
-                next == "cell" && before == "wifi" -> IslandBus.post(cellularNotice())
-                next == "none" -> pendingOffline = scope.launch {
+            if (next == "none") {
+                pendingOffline = scope.launch {
                     // Kurze Aussetzer beim Wechseln zwischen Netzen sind kein «Offline»
                     delay(4_000)
+                    offlineShown.set(true)
                     IslandBus.post(offlineNotice())
                 }
-                before == "none" && next != "none" -> IslandBus.post(onlineNotice())
+                return
+            }
+            val from = lastStable
+            lastStable = next
+            when {
+                // «Wieder online» nur, wenn die Meldung «Kein Netz» wirklich gezeigt wurde
+                offlineShown.getAndSet(false) -> IslandBus.post(onlineNotice())
+                // WLAN → Mobilfunk: nur melden, wenn die normale WLAN-Meldung («Wi-Fi getrennt», Ereignisse) aus ist
+                next == "cell" && from == "wifi" && !SettingsRepo.current.evWifiOff -> IslandBus.post(cellularNotice())
             }
         }
         var current: Network? = null
@@ -476,6 +487,7 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             }
         }
         state = kindOf(runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull())
+        lastStable = state
         cm.registerDefaultNetworkCallback(callback, main)
         try {
             awaitCancellation()

@@ -1021,7 +1021,6 @@
   "Weekly": "Wöchentlich",
   "Network changes": "Netzwechsel",
   "A banner: mobile data instead of Wi-Fi, offline, back online": "Ein Banner: Mobilfunk statt WLAN, kein Netz, wieder online",
-  "Wi-Fi connecting and disconnecting is already in Events. This only covers switching to mobile data and losing the connection. Drops shorter than 4 seconds don't count.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um den Wechsel auf Mobilfunk und um verlorene Verbindung. Aussetzer unter 4 Sekunden zählen nicht.",
   "No photo access": "Kein Zugriff auf Fotos",
   "Watching, waiting for a screenshot": "Beobachtung läuft, warte auf einen Screenshot",
   "New image, but not a screenshot: ": "Neues Bild, aber kein Screenshot: ",
@@ -1032,5 +1031,6 @@
   "Status: ": "Status: ",
   "No calendar permission": "Keine Kalender-Erlaubnis",
   "Permission OK, but no events found in the next 24 hours (all-day events don't count)": "Erlaubnis da, aber keine Termine in den nächsten 24 Stunden gefunden (ganztägige zählen nicht)",
-  "Permission OK. Next: “{0}” in {1} min (banner {2} min before)": "Erlaubnis da. Nächster: „{0}“ in {1} Min. (Banner {2} Min. vorher)"
+  "Permission OK. Next: “{0}” in {1} min (banner {2} min before)": "Erlaubnis da. Nächster: „{0}“ in {1} Min. (Banner {2} Min. vorher)",
+  "Wi-Fi connecting and disconnecting is already in Events. This only covers “No network” (4+ seconds without a connection) with “Back online”, and switching to mobile data when the “Wi-Fi disconnected” banner is off.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um „Kein Netz“ (ab 4 Sekunden ohne Verbindung) mit „Wieder online“, und um den Wechsel auf Mobilfunk, wenn die Meldung „WLAN getrennt“ aus ist."
 }

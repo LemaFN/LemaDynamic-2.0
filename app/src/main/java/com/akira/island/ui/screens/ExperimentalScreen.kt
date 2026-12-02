@@ -254,8 +254,8 @@ fun ExperimentalScreen(onBack: () -> Unit) {
                 }
             })
         }
-        SettingsHint(tr("Подключение и отключение Wi-Fi уже есть в «События». Здесь — только смена на мобильную сеть и потеря интернета. Короткие обрывы до 4 секунд не считаются.",
-            "Wi-Fi connecting and disconnecting is already in Events. This only covers switching to mobile data and losing the connection. Drops shorter than 4 seconds don't count."))
+        SettingsHint(tr("Подключение и отключение Wi-Fi уже есть в «События». Здесь — «Нет сети» (от 4 секунд без связи) с «Снова онлайн» и переход на мобильную сеть, если плашка «Wi-Fi отключён» выключена.",
+            "Wi-Fi connecting and disconnecting is already in Events. This only covers “No network” (4+ seconds without a connection) with “Back online”, and switching to mobile data when the “Wi-Fi disconnected” banner is off."))
         Spacer(Modifier.height(24.dp))
     }
 

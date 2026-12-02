@@ -271,11 +271,21 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
         bmp?.asImageBitmap()
     }.getOrNull()
 
+    /**
+     * Neuestes Bild abfragen. «ORDER BY … LIMIT 1» als Sortier-Text lehnt Android ab 11 mit einer Ausnahme ab;
+     * erlaubt ist nur die Bundle-Form (Sortierspalte, Richtung, Limit).
+     */
+    private fun queryLatestImage(projection: Array<String>): android.database.Cursor? {
+        val args = android.os.Bundle().apply {
+            putStringArray(android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.Images.Media._ID))
+            putInt(android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION, android.content.ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
+            putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 1)
+        }
+        return context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, args, null)
+    }
+
     private fun latestImageId(): Long? = runCatching {
-        context.contentResolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID),
-            null, null, "${MediaStore.Images.Media._ID} DESC LIMIT 1",
-        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        queryLatestImage(arrayOf(MediaStore.Images.Media._ID))?.use { if (it.moveToFirst()) it.getLong(0) else null }
     }.getOrNull()
 
     /** Id des neuesten Bildes, falls es ein frischer Screenshot ist (Name oder Ordner enthält «screenshot» o. ä.). */
@@ -288,10 +298,7 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             add(MediaStore.Images.Media.DATE_ADDED)
             if (Build.VERSION.SDK_INT >= 29) add(MediaStore.Images.Media.RELATIVE_PATH)
         }.toTypedArray()
-        context.contentResolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null,
-            "${MediaStore.Images.Media._ID} DESC LIMIT 1",
-        )?.use { c ->
+        queryLatestImage(projection)?.use { c ->
             if (!c.moveToFirst()) return@use null
             val name = c.getString(1).orEmpty()
             val added = c.getLong(2)
@@ -302,7 +309,7 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             lastSeen = "$path$name · ${System.currentTimeMillis() / 1000 - added} s"
             if (fresh && isShot) c.getLong(0) else null
         }
-    }.getOrNull()
+    }.onFailure { lastSeen = "Fehler: ${it.javaClass.simpleName} ${it.message.orEmpty().take(60)}" }.getOrNull()
 
     // ---- 4. Erinnerungen --------------------------------------------------------------------------------------
 

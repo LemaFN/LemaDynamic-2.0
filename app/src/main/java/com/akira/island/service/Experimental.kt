@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
@@ -227,34 +228,54 @@ class ExperimentalFeatures(private val context: Context, private val scope: Coro
             shotLog.value = tr("Нет доступа к фото", "No photo access")
             return
         }
-        var lastId = latestImageId()
-        shotLog.value = tr("Слежение включено, жду снимок", "Watching, waiting for a screenshot")
+        var lastId = latestImageId() ?: 0L
+        var changes = 0
+        val stamp = { java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date()) }
+        val mutex = kotlinx.coroutines.sync.Mutex()
+        withContext(Dispatchers.IO) { latestScreenshot() } // füllt lastSeen für die Statuszeile
+        shotLog.value = stamp() + " · " + tr("Слежение включено. Последний снимок: ", "Watching. Newest image: ") + lastSeen
+
+        suspend fun check(trigger: String) = mutex.withLock {
+            val shot = withContext(Dispatchers.IO) { latestScreenshot() }
+            if (trigger == "change") {
+                changes++
+                if (shot == null) shotLog.value = stamp() + " · " + trf("Изменение №{0}, но это не новый скриншот: ", "Change #{0}, but not a new screenshot: ", changes) + lastSeen
+            }
+            if (shot == null || shot <= lastId) return@withLock
+            lastId = shot
+            if (!islandOn() || !IslandBus.screenOn.value) {
+                shotLog.value = stamp() + " · " + tr("Скриншот найден, но остров выключен или экран погашен", "Screenshot found, but the island is off or the screen is off")
+                return@withLock
+            }
+            val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, shot)
+            // Превью не должно задерживать плашку: ждём его недолго, иначе показываем без него
+            val thumb = withTimeoutOrNull(2_000) { withContext(Dispatchers.IO) { thumbnail(uri) } }
+            IslandBus.post(screenshotNotice(thumb, uri))
+            shotLog.value = stamp() + " · " + tr("Плашка отправлена", "Banner sent") + " (" +
+                (if (thumb != null) tr("с превью", "with preview") else tr("без превью", "without preview")) + ", " +
+                (if (trigger == "change") tr("по уведомлению системы", "triggered by the system") else tr("по проверке", "found by checking")) + ")"
+        }
+
         val observer = object : ContentObserver(main) {
             override fun onChange(selfChange: Boolean, uri: Uri?) {
-                scope.launch {
-                    val shot = withContext(Dispatchers.IO) { latestScreenshot() }
-                    if (shot == null) {
-                        shotLog.value = tr("Новое изображение, но это не скриншот: ", "New image, but not a screenshot: ") + lastSeen
-                        return@launch
-                    }
-                    if (shot <= (lastId ?: 0L)) return@launch
-                    lastId = shot
-                    if (!islandOn() || !IslandBus.screenOn.value) {
-                        shotLog.value = tr("Скриншот найден, но остров выключен или экран погашен", "Screenshot found, but the island is off or the screen is off")
-                        return@launch
-                    }
-                    val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, shot)
-                    // Превью не должно задерживать плашку: ждём его недолго, иначе показываем без него
-                    val thumb = withTimeoutOrNull(2_000) { withContext(Dispatchers.IO) { thumbnail(uri) } }
-                    IslandBus.post(screenshotNotice(thumb, uri))
-                    shotLog.value = tr("Плашка отправлена", "Banner sent") + " · " +
-                        if (thumb != null) tr("с превью", "with preview") else tr("без превью", "without preview")
-                }
+                // Kurz warten: Android legt den Screenshot erst als «pending» an und gibt ihn danach frei
+                scope.launch { delay(400); check("change"); delay(1_500); check("retry") }
             }
         }
-        context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+        // Zwei Adressen, weil manche Android-Versionen unter «external» und andere unter «external_primary» melden
+        val roots = listOf(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Uri.parse("content://media"))
+        roots.forEach { context.contentResolver.registerContentObserver(it, true, observer) }
         try {
-            awaitCancellation()
+            // Zusätzlich alle 2 s nachsehen (nur bei eingeschaltetem Bildschirm), falls Android keine Meldung schickt
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    while (true) {
+                        delay(2_000)
+                        if (IslandBus.screenOn.value && islandOn()) check("poll")
+                    }
+                }
+                awaitCancellation()
+            }
         } finally {
             context.contentResolver.unregisterContentObserver(observer)
         }

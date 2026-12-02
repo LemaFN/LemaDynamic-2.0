@@ -1032,5 +1032,9 @@
   "No calendar permission": "Keine Kalender-Erlaubnis",
   "Permission OK, but no events found in the next 24 hours (all-day events don't count)": "Erlaubnis da, aber keine Termine in den nächsten 24 Stunden gefunden (ganztägige zählen nicht)",
   "Permission OK. Next: “{0}” in {1} min (banner {2} min before)": "Erlaubnis da. Nächster: „{0}“ in {1} Min. (Banner {2} Min. vorher)",
-  "Wi-Fi connecting and disconnecting is already in Events. This only covers “No network” (4+ seconds without a connection) with “Back online”, and switching to mobile data when the “Wi-Fi disconnected” banner is off.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um „Kein Netz“ (ab 4 Sekunden ohne Verbindung) mit „Wieder online“, und um den Wechsel auf Mobilfunk, wenn die Meldung „WLAN getrennt“ aus ist."
+  "Wi-Fi connecting and disconnecting is already in Events. This only covers “No network” (4+ seconds without a connection) with “Back online”, and switching to mobile data when the “Wi-Fi disconnected” banner is off.": "WLAN verbunden/getrennt gibt es schon unter „Ereignisse“. Hier geht es nur um „Kein Netz“ (ab 4 Sekunden ohne Verbindung) mit „Wieder online“, und um den Wechsel auf Mobilfunk, wenn die Meldung „WLAN getrennt“ aus ist.",
+  "Watching. Newest image: ": "Beobachtung läuft. Neuestes Bild: ",
+  "Change #{0}, but not a new screenshot: ": "Änderung Nr. {0}, aber kein neuer Screenshot: ",
+  "triggered by the system": "durch Meldung von Android",
+  "found by checking": "durch regelmäßige Prüfung"
 }

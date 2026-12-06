@@ -37,6 +37,15 @@ android {
         debug {
             applicationIdSuffix = ".lema"
         }
+        // Schnelle Variante für den eigenen Gebrauch: wie "release" (R8-optimiert, nicht debugbar, deutlich flüssiger als
+        // Debug, vor allem auf Mittelklasse-Handys), aber mit der festen Debug-Signatur und der ID .lema, damit sie sich
+        // über die bisherige Debug-App installieren und aktualisieren lässt.
+        create("lema") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".lema"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -50,6 +59,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    lint {
+        // Kein Lint-Lauf beim Bauen (dauert lange, CI baut ohne Tests)
+        checkReleaseBuilds = false
     }
     buildFeatures {
         compose = true
